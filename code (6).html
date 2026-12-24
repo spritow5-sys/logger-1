@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Image &amp; EXE Loader</title>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #121214;
+      color: #f4f4f5;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 560px;
+      background: #1c1c21;
+      padding: 24px;
+      border-radius: 12px;
+      border: 1px solid #2e2e36;
+    }
+    h2 { margin-top: 0; margin-bottom: 16px; }
+    label { font-size: 14px; color: #d4d4d8; display: block; margin-bottom: 6px; }
+    .grupo { margin-bottom: 14px; }
+    input[type="text"] {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #3f3f46;
+      background: #27272a;
+      color: #fff;
+      font-size: 13px;
+    }
+    .drop-area {
+      border: 2px dashed #3f3f46;
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+      background: #27272a;
+      cursor: pointer;
+      font-size: 13px;
+      color: #d4d4d8;
+      margin-top: 6px;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .drop-area.dragover { border-color: #3b82f6; background: #1e293b; }
+    .drop-area.ok { border-color: #22c55e; color: #86efac; }
+    .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    button, a.btn {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 8px;
+      background: #2563eb;
+      color: #fff;
+      font-weight: bold;
+      cursor: pointer;
+      flex: 1;
+      min-width: 120px;
+      text-align: center;
+      text-decoration: none;
+      font-size: 14px;
+      display: inline-block;
+    }
+    button:hover, a.btn:hover { background: #1d4ed8; }
+    button.secondary, a.btn.secondary { background: #3f3f46; }
+    button.secondary:hover, a.btn.secondary:hover { background: #52525b; }
+    button.success, a.btn.success { background: #16a34a; }
+    button.success:hover, a.btn.success:hover { background: #15803d; }
+    button.danger { background: #dc2626; }
+    button.danger:hover { background: #b91c1c; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .preview {
+      margin-top: 16px;
+      min-height: 200px;
+      border-radius: 8px;
+      background: #09090b;
+      border: 1px dashed #3f3f46;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 8px;
+    }
+    .preview img { max-width: 100%; max-height: 360px; border-radius: 6px; display: none; }
+    .status { font-size: 14px; color: #a1a1aa; text-align: center; }
+    .box {
+      margin-top: 14px;
+      padding: 12px;
+      background: #09090b;
+      border: 1px solid #2e2e36;
+      border-radius: 8px;
+      font-size: 13px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2 id="titulo">Image &amp; EXE Loader</h2>
+
+    <!-- ÁREA DE CONFIGURAÇÃO (GERAR LINK) -->
+    <div id="configArea">
+      <div class="grupo">
+        <label for="imgUrlInput">1. Link da Imagem (.png, .jpg, etc.):</label>
+        <input type="text" id="imgUrlInput" placeholder="https://raw.githubusercontent.com/.../imagem.png" />
+        <div class="drop-area" id="imgDrop">
+          Ou clique/arraste uma imagem do PC (gera link embutido se for leve)
+          <input type="file" id="imgInput" accept="image/*" hidden />
+        </div>
+      </div>
+
+      <div class="grupo">
+        <label for="exeUrlInput">2. Link do Arquivo (.exe) no GitHub Releases:</label>
+        <input type="text" id="exeUrlInput" placeholder="https://github.com/usuario/repo/releases/download/.../programa.exe" />
+        <div class="drop-area" id="exeDrop">
+          Ou clique/arraste um .exe só para ver nome/tamanho
+          <input type="file" id="exeInput" accept=".exe" hidden />
+        </div>
+      </div>
+
+      <div class="row">
+        <button id="gerarBtn">Gerar Link Único</button>
+        <button id="clearBtn" class="danger" style="flex: 0.5;">Limpar</button>
+      </div>
+    </div>
+
+    <!-- PRÉ-VISUALIZAÇÃO DA IMAGEM -->
+    <div class="preview">
+      <span class="status" id="status">Nenhuma imagem carregada</span>
+      <img id="previewImg" alt="Pré-visualização" />
+    </div>
+
+    <!-- BOTÕES DE DOWNLOAD (EXIBIDOS QUANDO HÁ LINK OU ARQUIVO) -->
+    <div class="box" id="actionBox">
+      <div id="infoText" style="color: #a1a1aa; margin-bottom: 10px;"></div>
+      <div class="row">
+        <a id="dlImgLink" class="btn secondary" target="_blank" rel="noopener">Baixar Imagem</a>
+        <a id="dlExeLink" class="btn success" target="_blank" rel="noopener">Baixar Programa (.exe)</a>
+      </div>
+    </div>
+
+    <!-- LINK ÚNICO GERADO -->
+    <div class="box" id="linkBox">
+      <label for="generatedLink">Link único gerado (PNG + EXE):</label>
+      <input type="text" id="generatedLink" readonly />
+      <div class="row">
+        <button id="copyBtn">Copiar Link</button>
+        <button id="openBtn" class="secondary">Abrir Link</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const imgUrlInput = document.getElementById("imgUrlInput");
+    const exeUrlInput = document.getElementById("exeUrlInput");
+    const imgDrop = document.getElementById("imgDrop");
+    const imgInput = document.getElementById("imgInput");
+    const exeDrop = document.getElementById("exeDrop");
+    const exeInput = document.getElementById("exeInput");
+    const gerarBtn = document.getElementById("gerarBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const previewImg = document.getElementById("previewImg");
+    const statusText = document.getElementById("status");
+    const actionBox = document.getElementById("actionBox");
+    const infoText = document.getElementById("infoText");
+    const dlImgLink = document.getElementById("dlImgLink");
+    const dlExeLink = document.getElementById("dlExeLink");
+    const linkBox = document.getElementById("linkBox");
+    const generatedLink = document.getElementById("generatedLink");
+    const copyBtn = document.getElementById("copyBtn");
+    const openBtn = document.getElementById("openBtn");
+
+    let imgDataUrl = "";
+    let exeLocalInfo = "";
+
+    function baseUrl() {
+      return window.location.href.split("#")[0];
+    }
+
+    function formatarTamanho(bytes) {
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function mostrarImagem(src) {
+      if (!src) {
+        previewImg.style.display = "none";
+        statusText.style.display = "block";
+        statusText.textContent = "Nenhuma imagem carregada";
+        return;
+      }
+      previewImg.onload = () => {
+        statusText.style.display = "none";
+        previewImg.style.display = "block";
+      };
+      previewImg.onerror = () => {
+        previewImg.style.display = "none";
+        statusText.style.display = "block";
+        statusText.textContent = "Erro ao carregar a imagem. Verifique o link.";
+      };
+      previewImg.src = src;
+    }
+
+    function atualizarAcoes(imgSrc, exeSrc) {
+      if (!imgSrc && !exeSrc) {
+        actionBox.style.display = "none";
+        return;
+      }
+      actionBox.style.display = "block";
+      dlImgLink.style.display = imgSrc ? "inline-block" : "none";
+      if (imgSrc) {
+        dlImgLink.href = imgSrc;
+        dlImgLink.download = "imagem.png";
+      }
+      dlExeLink.style.display = exeSrc ? "inline-block" : "none";
+      if (exeSrc) {
+        dlExeLink.href = exeSrc;
+      }
+      infoText.textContent = exeLocalInfo ? `Arquivo local: ${exeLocalInfo}` : "Pronto para visualizar e baixar:";
+    }
+
+    function gerarLink() {
+      const imgUrl = imgUrlInput.value.trim() || imgDataUrl;
+      const exeUrl = exeUrlInput.value.trim();
+
+      if (!imgUrl && !exeUrl) {
+        statusText.style.display = "block";
+        statusText.textContent = "Informe pelo menos o link da imagem ou do .exe.";
+        return;
+      }
+
+      const params = new URLSearchParams();
+      if (imgUrl) params.set("img", imgUrl);
+      if (exeUrl) params.set("exe", exeUrl);
+
+      const hash = params.toString();
+      const fullLink = `${baseUrl()}#${hash}`;
+      generatedLink.value = fullLink;
+      linkBox.style.display = "block";
+      window.history.replaceState(null, "", `#${hash}`);
+
+      mostrarImagem(imgUrl);
+      atualizarAcoes(imgUrl, exeUrl);
+    }
+
+    // Carregar imagem local (compacta para caber no link se não colar URL)
+    function carregarImagemLocal(file) {
+      if (!file || !file.type.startsWith("image/")) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxLado = 800;
+          let { width, height } = img;
+          if (width > maxLado || height > maxLado) {
+            if (width > height) {
+              height = Math.round((height * maxLado) / width);
+              width = maxLado;
+            } else {
+              width = Math.round((width * maxLado) / height);
+              height = maxLado;
+            }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          canvas.getContext("2d").drawImage(img, 0, 0, width, height);
+          imgDataUrl = canvas.toDataURL("image/png");
+          imgUrlInput.value = "";
+          imgDrop.classList.add("ok");
+          imgDrop.childNodes[0].textContent = `Imagem carregada: ${file.name} `;
+          mostrarImagem(imgDataUrl);
+          atualizarAcoes(imgDataUrl, exeUrlInput.value.trim());
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Carregar .exe local apenas para conferir nome e tamanho
+    function carregarExeLocal(file) {
+      if (!file || !file.name.toLowerCase().endsWith(".exe")) {
+        alert("Selecione um arquivo .exe");
+        return;
+      }
+      exeLocalInfo = `${file.name} (${formatarTamanho(file.size)})`;
+      exeDrop.classList.add("ok");
+      exeDrop.childNodes[0].textContent = `.EXE selecionado: ${exeLocalInfo} `;
+      atualizarAcoes(imgUrlInput.value.trim() || imgDataUrl, exeUrlInput.value.trim());
+    }
+
+    function configurarDrop(area, input, callback) {
+      area.addEventListener("click", () => input.click());
+      input.addEventListener("change", (e) => callback(e.target.files[0]));
+      area.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        area.classList.add("dragover");
+      });
+      area.addEventListener("dragleave", () => area.classList.remove("dragover"));
+      area.addEventListener("drop", (e) => {
+        e.preventDefault();
+        area.classList.remove("dragover");
+        callback(e.dataTransfer.files[0]);
+      });
+    }
+
+    configurarDrop(imgDrop, imgInput, carregarImagemLocal);
+    configurarDrop(exeDrop, exeInput, carregarExeLocal);
+
+    gerarBtn.addEventListener("click", gerarLink);
+
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(generatedLink.value);
+        copyBtn.textContent = "Copiado!";
+        setTimeout(() => (copyBtn.textContent = "Copiar Link"), 1500);
+      } catch {
+        generatedLink.select();
+        document.execCommand("copy");
+      }
+    });
+
+    openBtn.addEventListener("click", () => {
+      window.open(generatedLink.value, "_blank");
+    });
+
+    clearBtn.addEventListener("click", () => {
+      imgUrlInput.value = "";
+      exeUrlInput.value = "";
+      imgDataUrl = "";
+      exeLocalInfo = "";
+      imgInput.value = "";
+      exeInput.value = "";
+      imgDrop.classList.remove("ok");
+      exeDrop.classList.remove("ok");
+      imgDrop.childNodes[0].textContent = "Ou clique/arraste uma imagem do PC (gera link embutido se for leve) ";
+      exeDrop.childNodes[0].textContent = "Ou clique/arraste um .exe só para ver nome/tamanho ";
+      linkBox.style.display = "none";
+      actionBox.style.display = "none";
+      mostrarImagem("");
+      window.history.replaceState(null, "", baseUrl());
+    });
+
+    // Quando alguém abre um link gerado (#img=...&exe=...)
+    window.addEventListener("DOMContentLoaded", () => {
+      const hash = window.location.hash.slice(1);
+      if (!hash) return;
+      const params = new URLSearchParams(hash);
+      const img = params.get("img") || "";
+      const exe = params.get("exe") || "";
+      if (img || exe) {
+        if (img && !img.startsWith("data:")) imgUrlInput.value = img;
+        if (exe) exeUrlInput.value = exe;
+        generatedLink.value = window.location.href;
+        linkBox.style.display = "block";
+        mostrarImagem(img);
+        atualizarAcoes(img, exe);
+      }
+    });
+  </script>
+</body>
+</html>
